@@ -36,27 +36,29 @@ import uploaders  # noqa: E402
 CONFIG = "config.json"
 PLATAFORMAS = ["YouTube Shorts", "Instagram Reels", "TikTok"]
 
-# Paleta no estilo iOS (modo escuro): preto puro, cartões cinza do sistema, azul de destaque, switches verdes
-BG = "#000000"
-CARD = "#1C1C1E"       # secondarySystemGroupedBackground
-CARD2 = "#2C2C2E"      # tertiarySystemGroupedBackground (campos)
-BORDA = "#38383A"      # separator
-TEXTO = "#FFFFFF"
-MUTED = "#8E8E93"      # secondaryLabel
-ACENTO = "#0A84FF"     # systemBlue
-ACENTO_HOVER = "#0071E3"
-ACENTO_SUAVE = "#0A2A4D"
-ACENTO_TEXTO = "#64B5FF"
-VERDE = "#30D158"      # systemGreen
-AMBAR = "#FF9F0A"
-VERMELHO = "#FF453A"
-PERIGO = "#D70015"
-PERIGO_HOVER = "#B3000F"
-SW_OFF = "#39393D"     # trilho do switch desligado
-HOVER = "#3A3A3C"
-HOVER_FORTE = "#48484A"
-FAMILIA = "Segoe UI"            # trocada por "SF Pro Text"/"Segoe UI Variable Text" se existir no computador
-FAMILIA_TITULO = "Segoe UI Semibold"  # trocada por "SF Pro Display" se existir
+# Paleta: escuro azulado, painéis arredondados com borda fina, seleção azul-acinzentada e pílulas pastel
+BG = "#0E0F13"          # fundo da janela
+SIDEBAR = "#121318"
+CARD = "#16171C"        # painéis
+CARD2 = "#1E2027"       # campos e botões
+BORDA = "#262831"       # bordas finas
+TEXTO = "#E8E9ED"
+MUTED = "#8B8E99"
+ACENTO = "#6D8BFF"
+ACENTO_HOVER = "#5A78F0"
+ACENTO_SUAVE = "#262C45"   # item selecionado
+ACENTO_TEXTO = "#A9BBFF"
+VERDE = "#5ED39A"
+AMBAR = "#F5B454"
+VERMELHO = "#F27B7B"
+PERIGO = "#C94B4B"
+PERIGO_HOVER = "#AE3C3C"
+SW_OFF = "#2E313B"      # trilho do switch desligado
+HOVER = "#272A33"
+HOVER_FORTE = "#343845"
+PILULA_AZUL, PILULA_ROXA, PILULA_ROSA, PILULA_VERDE = "#7AA2F7", "#B58DF1", "#F078B6", "#5ED39A"
+FAMILIA = "Segoe UI"            # trocada por "Inter"/"SF Pro Text"/"Segoe UI Variable Text" se existir
+FAMILIA_TITULO = "Segoe UI Semibold"
 
 # Dados que pertencem a cada conta (o resto, como a chave do Gemini e as chaves dos apps, é compartilhado)
 CHAVES_CONTA = [
@@ -66,8 +68,8 @@ CHAVES_CONTA = [
 ]
 NOVA_CONTA = "＋  Add account..."
 
-RAIO = 10  # cantos de botões e campos (iOS)
-RAIO_CARTAO = 16
+RAIO = 14  # cantos de botões e campos
+RAIO_CARTAO = 20
 MARGEM = 20  # espaço lateral dentro dos cartões
 
 ctk.set_appearance_mode("dark")
@@ -90,11 +92,11 @@ def escolher_fontes():
         from tkinter import font as _tkfont
 
         instaladas = {f.lower(): f for f in _tkfont.families()}
-        for candidata in ("sf pro text", "sf pro display", "segoe ui variable text", "segoe ui"):
+        for candidata in ("inter", "sf pro text", "sf pro display", "segoe ui variable text", "segoe ui"):
             if candidata in instaladas:
                 FAMILIA = instaladas[candidata]
                 break
-        for candidata in ("sf pro display", "sf pro text", "segoe ui semibold", "segoe ui"):
+        for candidata in ("inter semibold", "inter", "sf pro display", "sf pro text", "segoe ui semibold", "segoe ui"):
             if candidata in instaladas:
                 FAMILIA_TITULO = instaladas[candidata]
                 break
@@ -135,7 +137,7 @@ class Chip(ctk.CTkButton):
 
     def __init__(self, master, texto, ligado, ao_mudar):
         super().__init__(
-            master, text=texto, height=36, corner_radius=10, border_width=0,
+            master, text=texto, height=36, corner_radius=18, border_width=0,
             font=fonte_t(12), command=self._alternar,
         )
         self.ligado = ligado
@@ -149,9 +151,9 @@ class Chip(ctk.CTkButton):
 
     def _pintar(self):
         if self.ligado:
-            self.configure(fg_color=ACENTO, hover_color=ACENTO_HOVER, border_color=ACENTO, text_color="white")
+            self.configure(fg_color=ACENTO_SUAVE, hover_color="#2F3757", border_color=ACENTO, text_color=ACENTO_TEXTO)
         else:
-            self.configure(fg_color=CARD2, hover_color=HOVER, border_color=CARD2, text_color="#AEAEB2")
+            self.configure(fg_color=CARD2, hover_color=HOVER, border_color=CARD2, text_color="#A3A6B2")
 
 
 class App(ctk.CTk):
@@ -169,8 +171,8 @@ class App(ctk.CTk):
         except Exception:
             pass
         self.after(350, self._icone_windows)
-        self.geometry("1080x780")
-        self.minsize(960, 700)
+        self.geometry("1200x800")
+        self.minsize(1060, 720)
         self.cfg = carregar()
         self._iniciar_contas()
         self._dlg_link = None
@@ -381,7 +383,7 @@ class App(ctk.CTk):
 
     # ------------------------------------------------------------ peças de UI
     def _cartao(self, pai, expandir=False):
-        c = ctk.CTkFrame(pai, fg_color=CARD, corner_radius=RAIO_CARTAO, border_width=0, border_color=BORDA)
+        c = ctk.CTkFrame(pai, fg_color=CARD, corner_radius=RAIO_CARTAO, border_width=1, border_color=BORDA)
         c.pack(fill="both" if expandir else "x", expand=expandir, pady=(0, 14))
         return c
 
@@ -415,58 +417,93 @@ class App(ctk.CTk):
         return t
 
     def _montar(self):
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(1, weight=1)
+        self.grid_columnconfigure(0, weight=0)
+        self.grid_columnconfigure(1, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        # Topo
-        topo = ctk.CTkFrame(self, fg_color="transparent")
-        topo.grid(row=0, column=0, sticky="ew", padx=28, pady=(20, 12))
+        # ---- Barra lateral (conta, navegação, conexões)
+        lateral = ctk.CTkFrame(self, fg_color=SIDEBAR, corner_radius=RAIO_CARTAO, border_width=1, border_color=BORDA,
+                               width=244)
+        lateral.grid(row=0, column=0, sticky="ns", padx=(14, 0), pady=14)
+        lateral.grid_propagate(False)
+        lateral.pack_propagate(False)
+        cab_l = ctk.CTkFrame(lateral, fg_color="transparent")
+        cab_l.pack(fill="x", padx=16, pady=(18, 4))
         try:
             from PIL import Image as _Img
 
             _logo = _Img.open(os.path.join(RECURSOS, "ytk.png")).convert("RGBA")
-            self._logo_img = ctk.CTkImage(light_image=_logo, dark_image=_logo, size=(46, 46))
-            ctk.CTkLabel(topo, text="", image=self._logo_img, width=46, height=46).pack(side="left")
+            self._logo_img = ctk.CTkImage(light_image=_logo, dark_image=_logo, size=(40, 40))
+            ctk.CTkLabel(cab_l, text="", image=self._logo_img, width=40, height=40).pack(side="left")
         except Exception:
-            ctk.CTkLabel(
-                topo, text="▶", width=34, height=34, corner_radius=10, fg_color=ACENTO, text_color="white",
-                font=fonte_t(15),
-            ).pack(side="left")
-        textos = ctk.CTkFrame(topo, fg_color="transparent")
-        textos.pack(side="left", padx=(12, 0))
-        ctk.CTkLabel(textos, text="YTK SHORTS", font=fonte_t(26), text_color=TEXTO, anchor="w").pack(anchor="w")
-        ctk.CTkLabel(
-            textos, text="English captions and posting for a US audience",
-            font=fonte(11), text_color=MUTED, anchor="w",
-        ).pack(anchor="w")
-        ctk.CTkButton(
-            topo, text="Settings", width=96, height=34, corner_radius=RAIO, border_width=0,
-            fg_color="transparent", border_color=BORDA, hover_color=CARD2, text_color=ACENTO,
-            font=fonte_t(13), command=self._config,
-        ).pack(side="right")
-        ctk.CTkButton(
-            topo, text="Clips", width=80, height=34, corner_radius=RAIO, border_width=0,
-            fg_color="transparent", border_color=BORDA, hover_color=CARD2, text_color=ACENTO,
-            font=fonte_t(13), command=self._dialogo_clipes,
-        ).pack(side="right", padx=(0, 8))
+            ctk.CTkLabel(cab_l, text="▶", width=36, height=36, corner_radius=12, fg_color=ACENTO, text_color="white",
+                         font=fonte_t(15)).pack(side="left")
+        tx = ctk.CTkFrame(cab_l, fg_color="transparent")
+        tx.pack(side="left", padx=(10, 0))
+        ctk.CTkLabel(tx, text="YTK SHORTS", font=fonte_t(17), text_color=TEXTO, anchor="w").pack(anchor="w")
+        ctk.CTkLabel(tx, text="Captions for a US audience", font=fonte(10), text_color=MUTED, anchor="w").pack(anchor="w")
+
+        # conta ativa
         self.menu_conta = ctk.CTkOptionMenu(
-            topo, values=list(self.cfg["contas"]) + [NOVA_CONTA], command=self._trocar_conta, width=150, height=34,
-            corner_radius=RAIO, fg_color=CARD2, button_color=BORDA, button_hover_color=HOVER_FORTE,
+            lateral, values=list(self.cfg["contas"]) + [NOVA_CONTA], command=self._trocar_conta, height=34,
+            corner_radius=RAIO, fg_color=CARD2, button_color=CARD2, button_hover_color=HOVER_FORTE,
             dropdown_fg_color=CARD2, dropdown_hover_color=ACENTO_SUAVE, text_color=TEXTO, font=fonte(12),
-            dropdown_font=fonte(12),
+            dropdown_font=fonte(12), anchor="w",
         )
         self.menu_conta.set(self.cfg["conta_ativa"])
-        self.menu_conta.pack(side="right", padx=(0, 14))
-        ctk.CTkLabel(topo, text="Account", font=fonte(11), text_color=MUTED).pack(side="right", padx=(0, 6))
+        ctk.CTkLabel(lateral, text="ACCOUNT", font=fonte_t(9), text_color=MUTED, anchor="w").pack(
+            fill="x", padx=18, pady=(14, 4))
+        self.menu_conta.pack(fill="x", padx=14)
+
+        def secao(texto, cor):
+            ctk.CTkLabel(lateral, text=texto, font=fonte_t(11), text_color="#0E0F13", fg_color=cor, corner_radius=6,
+                         height=22, width=len(texto) * 8 + 22).pack(anchor="w", padx=14, pady=(18, 6))
+
+        def item(texto, comando, selecionado=False):
+            b = ctk.CTkButton(
+                lateral, text=f"#   {texto}", anchor="w", height=34, corner_radius=10, border_width=0,
+                fg_color=ACENTO_SUAVE if selecionado else "transparent", hover_color=ACENTO_SUAVE if selecionado else HOVER,
+                text_color=TEXTO if selecionado else MUTED, font=fonte(13), command=comando,
+            )
+            b.pack(fill="x", padx=(22, 12), pady=1)
+            return b
+
+        secao("Create", PILULA_AZUL)
+        item("Post", lambda: self.esq._parent_canvas.yview_moveto(0), True)
+        item("Clips", self._dialogo_clipes)
+        item("Scheduled", lambda: self._aba_direita("ag"))
+        item("Activity", lambda: self._aba_direita("log"))
+
+        secao("Connections", PILULA_ROXA)
         self.status_lbl = {}
-        for nome, curto in (("TikTok", "TikTok"), ("Instagram Reels", "Instagram"), ("YouTube Shorts", "YouTube")):
-            lbl = ctk.CTkLabel(topo, text=f"●  {curto}", font=fonte(11), text_color=MUTED)
-            lbl.pack(side="right", padx=(0, 14))
+        for nome, curto in (("YouTube Shorts", "YouTube"), ("Instagram Reels", "Instagram"), ("TikTok", "TikTok")):
+            lbl = ctk.CTkLabel(lateral, text=f"●   {curto}", font=fonte(13), text_color=MUTED, anchor="w")
+            lbl.pack(fill="x", padx=(34, 12), pady=5)
             self.status_lbl[nome] = lbl
 
-        # Duas colunas
+        secao("App", PILULA_ROSA)
+        item("Settings", self._config)
+
+        # cartão do usuário, embaixo
+        rodape = ctk.CTkFrame(lateral, fg_color=CARD2, corner_radius=RAIO, border_width=0)
+        rodape.pack(side="bottom", fill="x", padx=12, pady=12)
+        self.avatar = ctk.CTkLabel(rodape, text="", width=34, height=34, corner_radius=17, fg_color=ACENTO,
+                                   text_color="white", font=fonte_t(13))
+        self.avatar.pack(side="left", padx=(10, 8), pady=10)
+        info_u = ctk.CTkFrame(rodape, fg_color="transparent")
+        info_u.pack(side="left", fill="x", expand=True)
+        self.lbl_usuario = ctk.CTkLabel(info_u, text="", font=fonte_t(12), text_color=TEXTO, anchor="w")
+        self.lbl_usuario.pack(anchor="w")
+        self.lbl_estado = ctk.CTkLabel(info_u, text="Idle", font=fonte(10), text_color=MUTED, anchor="w")
+        self.lbl_estado.pack(anchor="w")
+        ctk.CTkButton(rodape, text="⚙", width=30, height=30, corner_radius=15, fg_color="transparent",
+                      hover_color=HOVER_FORTE, text_color=MUTED, font=fonte(15), command=self._config).pack(
+            side="right", padx=(0, 8))
+        self._atualizar_estado_lateral()
+
+        # ---- Duas colunas
         corpo = ctk.CTkFrame(self, fg_color="transparent")
-        corpo.grid(row=1, column=0, sticky="nsew", padx=22, pady=(0, 10))
+        corpo.grid(row=0, column=1, sticky="nsew", padx=(10, 16), pady=(14, 10))
         corpo.grid_columnconfigure((0, 1), weight=1, uniform="col")
         corpo.grid_rowconfigure(0, weight=1)
         # a coluna esquerda rola (o painel do TikTok a deixa mais alta que a janela)
@@ -530,7 +567,7 @@ class App(ctk.CTk):
             self.sw_pergunta.select()
         self.btn_gerar = ctk.CTkButton(
             c1, text="Generate text", height=46, corner_radius=RAIO, border_width=0,
-            fg_color=ACENTO_SUAVE, hover_color="#0F3A66", border_color=ACENTO, text_color=ACENTO_TEXTO,
+            fg_color=ACENTO_SUAVE, hover_color="#2B3350", border_color=ACENTO, text_color=ACENTO_TEXTO,
             font=fonte_t(13), command=self._gerar,
         )
         self.btn_gerar.pack(fill="x", padx=MARGEM, pady=(8, MARGEM))
@@ -611,7 +648,7 @@ class App(ctk.CTk):
 
         self.btn_postar = ctk.CTkButton(
             dire, text="Post now", height=54, corner_radius=14, fg_color=ACENTO,
-            hover_color=ACENTO_HOVER, text_color="white", font=fonte_t(16), command=self._postar,
+            hover_color=ACENTO_HOVER, text_color="#0E1020", font=fonte_t(16), command=self._postar,
         )
         self.btn_postar.pack(fill="x", pady=(0, 8))
         self.barra = ctk.CTkProgressBar(
@@ -642,7 +679,7 @@ class App(ctk.CTk):
         self.log.pack(fill="both", expand=True)
         self.log.tag_config("ok", foreground=VERDE)
         self.log.tag_config("erro", foreground=VERMELHO)
-        self.log.tag_config("hora", foreground="#636366")
+        self.log.tag_config("hora", foreground="#5B5E6A")
         self._aba_direita("log")
         self._botao_estado()
 
@@ -743,6 +780,7 @@ class App(ctk.CTk):
 
     def _atualizar_status(self):
         """Bolinha verde = a plataforma está configurada; cinza = falta configurar."""
+        self._atualizar_estado_lateral()
         cfg = self.cfg
         feito = {
             "YouTube Shorts": os.path.exists(cfg.get("youtube_token_file") or "youtube_token.json"),
@@ -752,7 +790,23 @@ class App(ctk.CTk):
         for nome, lbl in self.status_lbl.items():
             lbl.configure(text_color=VERDE if feito.get(nome) else MUTED)
 
+    def _atualizar_estado_lateral(self):
+        conta = self.cfg.get("conta_ativa", "") or "—"
+        try:
+            self.avatar.configure(text=conta[:1].upper())
+            self.lbl_usuario.configure(text=conta)
+            n = self.ativos
+            if n:
+                self.lbl_estado.configure(text=f"{n} post{'s' if n > 1 else ''} in progress", text_color=ACENTO_TEXTO)
+            elif self._esperando:
+                self.lbl_estado.configure(text=f"{self._esperando} scheduled", text_color=AMBAR)
+            else:
+                self.lbl_estado.configure(text="Idle", text_color=MUTED)
+        except Exception:
+            pass
+
     def _tic(self):
+        self._atualizar_estado_lateral()
         self._desenhar_agendados()
         if not self.ativos:
             self._atualizar_previa()
@@ -760,6 +814,7 @@ class App(ctk.CTk):
         self.after(30000, self._tic)
 
     def _botao_estado(self):
+        self._atualizar_estado_lateral()
         em_andamento = bool(self.ativos) and not self.modo_agendado
         if em_andamento and not self._barra_ativa:
             self.barra.start()
@@ -1379,7 +1434,7 @@ class App(ctk.CTk):
             if ativo:
                 ctk.CTkButton(
                     topo, text="Cancel", width=62, height=26, corner_radius=8, fg_color="transparent",
-                    border_width=0, border_color=BORDA, hover_color="#3A1C1C", text_color=VERMELHO,
+                    border_width=0, border_color=BORDA, hover_color="#2C1D22", text_color=VERMELHO,
                     font=fonte(11), command=lambda i=it["id"]: self._cancelar_agendado(i),
                 ).pack(side="right")
             titulo = it.get("titulo", "") or it["nome"]
@@ -1884,7 +1939,7 @@ class App(ctk.CTk):
                     ).pack(side="right", padx=(6, 0))
                     ctk.CTkButton(
                         linha, text="Open in editor", width=104, height=28, corner_radius=8, fg_color=ACENTO,
-                        hover_color=ACENTO_HOVER, text_color="white", font=fonte_t(11),
+                        hover_color=ACENTO_HOVER, text_color="#0E1020", font=fonte_t(11),
                         command=lambda c=caminho: self._carregar_clip(c),
                     ).pack(side="right", padx=(6, 0))
                 if d.get("estado") in ("falhou", "parcial", "aguardando"):
@@ -2042,7 +2097,7 @@ class App(ctk.CTk):
 
         ctk.CTkButton(
             a, text="Connect to TikTok", height=36, corner_radius=RAIO, fg_color=ACENTO_SUAVE,
-            hover_color="#0F3A66", border_width=0, border_color=ACENTO, text_color=ACENTO_TEXTO,
+            hover_color="#2B3350", border_width=0, border_color=ACENTO, text_color=ACENTO_TEXTO,
             font=fonte_t(13), command=conectar_tiktok,
         ).pack(fill="x", padx=6, pady=(14, 0))
         def desconectar_tiktok():
@@ -2124,7 +2179,7 @@ class App(ctk.CTk):
         ).pack(fill="x", padx=6)
         ctk.CTkButton(
             a, text="Remove this account", height=34, corner_radius=RAIO, fg_color="transparent",
-            hover_color="#3A1C1C", text_color=VERMELHO, font=fonte(12), anchor="w", command=remover,
+            hover_color="#2C1D22", text_color=VERMELHO, font=fonte(12), anchor="w", command=remover,
         ).pack(fill="x", padx=6, pady=(6, 0))
 
         def guardar():
